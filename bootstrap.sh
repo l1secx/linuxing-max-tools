@@ -34,7 +34,18 @@ fi
 # A normal checkout can bootstrap itself; only the curl one-liner needs to
 # clone the tools. The cache is the one path the theme-set hook knows about.
 if [[ -n $self_dir && -f "$self_dir/install.sh" && $self_dir != "$TOOLS_DIR" ]]; then
-  exec "$self_dir/install.sh" "$@"
+  INSTALL="$self_dir/install.sh"
+else
+  if [[ -d $TOOLS_DIR/.git ]]; then
+    echo "Updating Linuxing Max tools in $TOOLS_DIR …"
+    git -C "$TOOLS_DIR" pull --ff-only --quiet || echo "! could not update; using the existing checkout." >&2
+  else
+    echo "Fetching Linuxing Max tools into $TOOLS_DIR …"
+    rm -rf "$TOOLS_DIR"
+    mkdir -p "$DATA_DIR"
+    git clone --quiet --depth 1 "$TOOLS_REPO" "$TOOLS_DIR"
+  fi
+  INSTALL="$TOOLS_DIR/install.sh"
 fi
 
 if [[ ${LINUXING_SKIP_THEME:-0} != 1 && ! -d $THEME_DIR ]]; then
@@ -46,14 +57,4 @@ if [[ ${LINUXING_SKIP_THEME:-0} != 1 && ! -d $THEME_DIR ]]; then
   omarchy theme install "$THEME_REPO"
 fi
 
-if [[ -d $TOOLS_DIR/.git ]]; then
-  echo "Updating Linuxing Max tools in $TOOLS_DIR …"
-  git -C "$TOOLS_DIR" pull --ff-only --quiet || echo "! could not update; using the existing checkout." >&2
-else
-  echo "Fetching Linuxing Max tools into $TOOLS_DIR …"
-  rm -rf "$TOOLS_DIR"
-  mkdir -p "$DATA_DIR"
-  git clone --quiet --depth 1 "$TOOLS_REPO" "$TOOLS_DIR"
-fi
-
-exec "$TOOLS_DIR/install.sh" "$@"
+exec "$INSTALL" "$@"
